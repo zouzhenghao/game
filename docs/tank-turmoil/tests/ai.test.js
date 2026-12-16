@@ -4,7 +4,7 @@ var http = require('http');
 var WebSocket = global.WebSocket;
 function getJSON(path) {
   return new Promise(function (res, rej) {
-    http.get({ host: '127.0.0.1', port: 9222, path: path }, function (r) {
+    http.get({ host: '127.0.0.1', port: Number(process.env.CDP_PORT) || 9222, path: path }, function (r) {
       var d = ''; r.on('data', function (c) { d += c; }); r.on('end', function () { res(JSON.parse(d)); });
     }).on('error', rej);
   });

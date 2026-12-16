@@ -222,3 +222,26 @@ h3 { margin: 0 0 10px; font-size: 16px; color: var(--gold); }
 .secret-input:focus { border-color: var(--gold); }
 .secret-msg { min-height: 22px; margin-top: 10px; text-align: center; font-size: 13px; font-weight: 700; }
 .secret-foot { margin-top: 14px; text-align: center; font-size: 11px; color: #46536a; letter-spacing: .1em; }
+
+/* ---------- AI 可视化调试 ---------- */
+.debug-hint {
+  position: absolute; right: 12px; bottom: 10px; z-index: 8; pointer-events: none;
+  font-size: 11px; color: rgba(139,155,180,.65); letter-spacing: .05em;
+  background: rgba(9,13,20,.55); padding: 4px 9px; border-radius: 6px;
+}
+.debug-panel {
+  position: absolute; left: 12px; top: 96px; z-index: 8; width: 232px;
+  background: rgba(9,13,20,.88); border: 1px solid rgba(127,212,255,.28);
+  border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(6px);
+  box-shadow: 0 8px 28px rgba(0,0,0,.5);
+}
+.debug-title { font-size: 13px; font-weight: 800; color: #7fd4ff; margin-bottom: 8px; letter-spacing: .04em; }
+.debug-title span { float: right; font-size: 11px; color: var(--muted); font-weight: 600; }
+.debug-row { display: flex; justify-content: space-between; font-size: 11px; line-height: 1.9; }
+.debug-row span { color: var(--muted); }
+.debug-row b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.debug-legend { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; font-size: 10px; color: var(--muted); }
+.debug-legend div { display: flex; align-items: center; gap: 5px; }
+.debug-legend i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.debug-foot { margin-top: 8px; font-size: 9px; color: #5f6f87; line-height: 1.5; }

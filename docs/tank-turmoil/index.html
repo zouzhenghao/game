@@ -42,6 +42,26 @@
     <!-- 外挂激活横幅 -->
     <div id="cheatBanner" class="cheat-banner hidden"></div>
 
+    <!-- AI 调试提示（右下角，按 V 显示面板） -->
+    <div id="debugHint" class="debug-hint hidden">V 显示 AI 决策分析</div>
+    <div id="debugPanel" class="debug-panel hidden">
+      <div class="debug-title">AI 决策分析 <span id="debugOwner">玩家2</span></div>
+      <div class="debug-row"><span>状态</span><b id="dbgMode">—</b></div>
+      <div class="debug-row"><span>射击解</span><b id="dbgSolution">—</b></div>
+      <div class="debug-row"><span>反弹</span><b id="dbgBounce">—</b></div>
+      <div class="debug-row"><span>命中用时</span><b id="dbgTime">—</b></div>
+      <div class="debug-row"><span>候选角</span><b id="dbgCands">—</b></div>
+      <div class="debug-row"><span>威胁弹</span><b id="dbgThreats">—</b></div>
+      <div class="debug-row"><span>距敌</span><b id="dbgDist">—</b></div>
+      <div class="debug-legend">
+        <div><i style="background:#d7dc5a"></i>最佳弹道</div>
+        <div><i style="background:#ff4646"></i>威胁预测</div>
+        <div><i style="background:#50dc78"></i>安全移动</div>
+        <div><i style="background:#4db5ff"></i>AI 轨迹</div>
+      </div>
+      <div class="debug-foot">V 关闭 · Tab 切换对象 · 1/2/3/4 图层 · Shift+V 双 AI</div>
+    </div>
+
     <!-- 主菜单 -->
     <div id="menu" class="overlay screen">
       <div class="menu-panel">
@@ -160,6 +180,7 @@
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/ai.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

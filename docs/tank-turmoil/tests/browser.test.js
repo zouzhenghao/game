@@ -10,7 +10,7 @@ var fs = require('fs');
 
 function getJSON(path) {
   return new Promise(function (resolve, reject) {
-    http.get({ host: '127.0.0.1', port: 9222, path: path }, function (res) {
+    http.get({ host: '127.0.0.1', port: Number(process.env.CDP_PORT) || 9222, path: path }, function (res) {
       var d = ''; res.on('data', function (c) { d += c; });
       res.on('end', function () { try { resolve(JSON.parse(d)); } catch (e) { reject(e); } });
     }).on('error', reject);

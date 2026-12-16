@@ -47,6 +47,20 @@
     badgeTimer: 0
   };
 
+  // ---------- AI 可视化调试状态 ----------
+  var debug = {
+    show: false,        // V 键切换：整体调试层
+    showAllAI: false,   // 是否同时显示两辆 AI 的规划
+    showRays: true,     // 候选射线扇区
+    showThreat: true,   // 子弹威胁预测轨迹
+    showDodge: true,    // 躲避方向评分
+    trails: true        // AI 移动轨迹
+  };
+  var aiDebug = [null, null];       // 两辆坦克的最近一次决策快照
+  var lastDebugTank = 1;            // 默认显示玩家2（莱卡/对手）
+  var aiTrail = [[], []];           // 移动轨迹点队列
+  var aiTrailTimer = 0;
+
   function rng() { rngSeed = (rngSeed * 1103515245 + 12345) & 0x7fffffff; return rngSeed / 0x7fffffff; }
 
   // ---------- 输入 ----------
@@ -64,6 +78,18 @@
       if (state === STATE.PLAYING) pauseGame();
       else if (state === STATE.PAUSED) resumeGame();
     }
+    // AI 可视化调试层：V 开关，Shift+V 切换全部 AI，数字键切换面板细节
+    if (k === 'v' && document.activeElement !== $('secretInput')) {
+      if (e.shiftKey) debug.showAllAI = !debug.showAllAI;
+      else debug.show = !debug.show;
+      $('debugPanel').classList.toggle('hidden', !debug.show);
+      $('debugHint').classList.toggle('hidden', debug.show);
+    }
+    if (k === '1' && debug.show) debug.showRays = !debug.showRays;
+    if (k === '2' && debug.show) debug.showThreat = !debug.showThreat;
+    if (k === '3' && debug.show) debug.showDodge = !debug.showDodge;
+    if (k === '4' && debug.show) { debug.trails = !debug.trails; if (!debug.trails) { aiTrail[0] = []; aiTrail[1] = []; } }
+    if (k === 'tab' && debug.show) { e.preventDefault(); lastDebugTank = lastDebugTank === 0 ? 1 : 0; }
     // 神秘口令检测（任何状态均可触发）
     checkSecretCode(k);
   });
@@ -256,6 +282,8 @@
     elMenu.classList.add('hidden'); elHelp.classList.add('hidden');
     elResult.classList.add('hidden'); elPause.classList.add('hidden');
     elHud.classList.remove('hidden');
+    $('debugHint').classList.toggle('hidden', debug.show);
+    $('debugPanel').classList.toggle('hidden', !debug.show);
     $('touchUI').classList.toggle('hidden', !(isTouchDevice() || window.innerWidth < 820));
     $('stickZone2').style.display = (mode === 'duo') ? 'block' : 'none';
     state = STATE.PLAYING;
@@ -269,6 +297,7 @@
     state = STATE.MENU;
     elPause.classList.add('hidden'); elResult.classList.add('hidden'); elHelp.classList.add('hidden');
     elHud.classList.add('hidden'); elTouchUI.classList.add('hidden'); elToast.classList.add('hidden');
+    $('debugPanel').classList.add('hidden'); $('debugHint').classList.add('hidden');
     elMenu.classList.remove('hidden');
   }
   function endGame(winner) {
@@ -376,21 +405,37 @@
 
       var turn = 0, move = 0, wantFire = false;
       var cheated = ti === 0 ? cheat.p1 : cheat.p2;
-      if (cheated) {
-        // 超级外挂：自动游玩这位玩家（无论其本来是玩家还是 AI）
+      if (cheated || t.isAI) {
+        // 高级 AI：反弹弹道预判 + 提前量 + 自伤规避 + rollout 躲弹 + A* 寻路
         if (t.aiFireCd > 0) t.aiFireCd -= dt;
         var enemy = tanks[1 - ti];
-        var cd = C.cheatDecide(t, enemy, bullets, walls);
-        turn = cd.turn; move = cd.move;
-        wantFire = cd.fire && t.aiFireCd <= 0;
-        if (wantFire) t.aiFireCd = C.FIRE_CD * 0.42 * (0.9 + rng() * 0.2);
-      } else if (t.isAI) {
-        if (t.aiFireCd > 0) t.aiFireCd -= dt;
-        var enemy = tanks[1 - ti];
-        var dec = C.aiDecide(t, enemy, bullets, walls, params);
-        turn = dec.turn; move = dec.move;
-        wantFire = dec.fire && t.aiFireCd <= 0;
-        if (wantFire) t.aiFireCd = (C.FIRE_CD / params.fireRate) * (0.9 + rng() * 0.25);
+        var aiParams;
+        if (cheated) {
+          // 外挂：最高精度、最激进、最高射速
+          aiParams = { dodgeSkill: 1, aggression: 1, coarse: 108, fine: 14, maxBounces: 5,
+                       bouncePenalty: 0.03, safetyWeight: 8, aimNoise: 0, fireCone: 0.12, moveScale: 1.08 };
+        } else {
+          // 莱卡：按难度分级（三档 AI 梯队 Dmitry / Boris / Laika）
+          aiParams = {
+            dodgeSkill: params.dodgeSkill, aggression: params.aggression,
+            coarse: difficulty === 'INSANE' ? 100 : (difficulty === 'EASY' ? 48 : 72),
+            fine: difficulty === 'INSANE' ? 12 : 6,
+            maxBounces: difficulty === 'EASY' ? 2 : 4,
+            aimNoise: difficulty === 'EASY' ? 0.16 : (difficulty === 'NORMAL' ? 0.05 : 0.01),
+            fireCone: params.fireCone, moveScale: params.moveScale
+          };
+        }
+        var adv = window.TCAI.advancedDecide(t, enemy, bullets, walls, aiParams);
+        turn = adv.turn; move = adv.move;
+        wantFire = adv.fire && t.aiFireCd <= 0;
+        if (wantFire) {
+          t.aiFireCd = (cheated ? C.FIRE_CD * 0.42 : C.FIRE_CD / params.fireRate) * (0.9 + rng() * 0.2);
+        }
+        // 保存调试快照（供可视化层）
+        if (ti === lastDebugTank || debug.showAllAI) {
+          aiDebug[ti] = adv.debug;
+          aiDebug[ti].ownerId = t.id;
+        }
       } else if (ti === 0) {
         // 玩家1: WASD + 空格
         if (keys['w']) move += 1; if (keys['s']) move -= 1;
@@ -512,6 +557,20 @@
       if (taken || pw.life <= 0) powerups.splice(pi, 1);
     }
 
+    // AI 移动轨迹采样（可视化调试）
+    if (debug.show && debug.trails) {
+      aiTrailTimer += dt;
+      if (aiTrailTimer > 0.05) {
+        aiTrailTimer = 0;
+        tanks.forEach(function (t, idx) {
+          if ((idx === 0 ? cheat.p1 : cheat.p2) || t.isAI) {
+            aiTrail[idx].push({ x: t.x, y: t.y });
+            if (aiTrail[idx].length > 90) aiTrail[idx].shift();
+          }
+        });
+      }
+    }
+
     // 粒子/冲击波/飘字
     for (var i = particles.length - 1; i >= 0; i--) {
       var pa = particles[i];
@@ -577,7 +636,33 @@
     renderLives('lives2', tanks[1]);
     renderBuffs('buffs1', tanks[0]);
     renderBuffs('buffs2', tanks[1]);
+    if (debug.show) updateDebugPanel();
   }
+
+  var MODE_LABEL = { engage: '直射瞄准', ricochet: '反弹预判', dodge: '紧急躲弹', reposition: '绕墙寻位' };
+  function updateDebugPanel() {
+    var d = aiDebug[lastDebugTank];
+    $('debugOwner').textContent = lastDebugTank === 0 ? '玩家1' : (tanks[1] && tanks[1].isAI ? '莱卡 AI' : '玩家2');
+    if (!d) {
+      $('dbgMode').textContent = '待机';
+      return;
+    }
+    $('dbgMode').textContent = MODE_LABEL[d.mode] || d.mode;
+    $('dbgMode').style.color = d.mode === 'dodge' ? '#ff7043' : (d.mode === 'ricochet' ? '#ffcf4a' : '#7fd4ff');
+    if (d.solution) {
+      $('dbgSolution').textContent = d.solution.safe ? '✓ 安全' : '✗ 自伤风险';
+      $('dbgSolution').style.color = d.solution.safe ? '#66bb6a' : '#ff5252';
+      $('dbgBounce').textContent = d.solution.bounces + ' 次';
+      $('dbgTime').textContent = (d.solution.hitTime * 1000).toFixed(0) + ' ms';
+    } else {
+      $('dbgSolution').textContent = '无解'; $('dbgSolution').style.color = '#8b9bb4';
+      $('dbgBounce').textContent = '—'; $('dbgTime').textContent = '—';
+    }
+    $('dbgCands').textContent = d.coarseHits ? d.coarseHits.length + ' 个' : '0';
+    $('dbgThreats').textContent = d.threatPaths ? d.threatPaths.length + ' 条' : '0';
+    $('dbgDist').textContent = d.dist ? d.dist.toFixed(0) + ' px' : '—';
+  }
+
   function renderLives(id, t) {
     var el = $(id), html = '';
     for (var i = 0; i < C.LIVES; i++) html += '<div class="life-pip' + (i < t.lives ? '' : ' empty') + '"></div>';
@@ -606,6 +691,7 @@
     drawParticles();
     drawShockwaves();
     drawFloaters();
+    if (debug.show) drawDebugLayer();
     ctx.restore();
     // 外挂激活全屏光晕（不随镜头震动）
     if (cheat.fx > 0) {
@@ -620,20 +706,157 @@
     }
   }
 
+  // ---------- AI 可视化调试层 ----------
+  function drawDebugLayer() {
+    var owners = debug.showAllAI ? [0, 1] : [lastDebugTank];
+    owners.forEach(function (idx) {
+      var d = aiDebug[idx];
+      if (!d) return;
+      var t = tanks[idx];
+      if (!t) return;
+      var isP1 = idx === 0;
+      var hue = isP1 ? '77,181,255' : '255,91,91';
+
+      // 1) AI 移动轨迹（残影点）
+      if (debug.trails && aiTrail[idx] && aiTrail[idx].length > 1) {
+        ctx.save();
+        for (var p = 1; p < aiTrail[idx].length; p++) {
+          var a = aiTrail[idx][p - 1], b = aiTrail[idx][p];
+          ctx.strokeStyle = 'rgba(' + hue + ',' + (0.06 + 0.34 * p / aiTrail[idx].length) + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 2) 候选射线扇区（粗筛命中角，颜色按评分）
+      if (debug.showRays && d.coarseHits && d.coarseHits.length) {
+        ctx.save();
+        d.coarseHits.forEach(function (h) {
+          var score = Math.max(0, Math.min(1, h.score));
+          var g = Math.floor(80 + score * 175);
+          ctx.strokeStyle = 'rgba(' + g + ',' + Math.floor(220 - score * 120) + ',90,' + (0.12 + score * 0.4) + ')';
+          ctx.lineWidth = 1 + score * 1.6;
+          drawPolyline(h.path, t.x, t.y);
+        });
+        ctx.restore();
+      }
+
+      // 3) 最佳弹道（高亮金色/白色 + 反弹点标记）
+      if (d.solution && d.solution.path) {
+        ctx.save();
+        ctx.setLineDash([8, 5]);
+        ctx.strokeStyle = d.solution.safe ? 'rgba(255,215,90,.95)' : 'rgba(255,70,70,.95)';
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = 'rgba(255,215,90,.8)'; ctx.shadowBlur = 8;
+        drawPolyline(d.solution.path, t.x, t.y);
+        ctx.setLineDash([]);
+        // 反弹点
+        d.solution.path.forEach(function (pt) {
+          if (pt.reflect) {
+            ctx.fillStyle = '#ffe08a'; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,224,138,.5)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, 9, 0, Math.PI * 2); ctx.stroke();
+          }
+        });
+        ctx.restore();
+        // 瞄准点
+        if (d.aimPoint) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,215,90,.9)'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(d.aimPoint.x, d.aimPoint.y, 12, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(d.aimPoint.x - 16, d.aimPoint.y); ctx.lineTo(d.aimPoint.x + 16, d.aimPoint.y);
+          ctx.moveTo(d.aimPoint.x, d.aimPoint.y - 16); ctx.lineTo(d.aimPoint.x, d.aimPoint.y + 16); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 4) 子弹威胁预测轨迹（红色虚线）
+      if (debug.showThreat && d.threatPaths && d.threatPaths.length) {
+        ctx.save();
+        ctx.setLineDash([3, 6]);
+        ctx.strokeStyle = 'rgba(255,70,70,.7)'; ctx.lineWidth = 1.6;
+        d.threatPaths.forEach(function (path) { drawPolyline(path, 0, 0); });
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // 5) 躲避方向评分（8方向小箭头）
+      if (debug.showDodge && d.dodgeScores && d.dodgeScores.length) {
+        ctx.save();
+        d.dodgeScores.forEach(function (o) {
+          if (o.score < 0) return;
+          var f = C.forward(o.angle);
+          var sx = t.x + f.x * 28, sy = t.y + f.y * 28;
+          var ex = t.x + f.x * (28 + o.score * 26), ey = t.y + f.y * (28 + o.score * 26);
+          ctx.strokeStyle = 'rgba(' + Math.floor(255 - o.score * 180) + ',' + Math.floor(80 + o.score * 175) + ',120,.8)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+        });
+        ctx.restore();
+      }
+    });
+  }
+
+  function drawPolyline(points, fallbackX, fallbackY) {
+    if (!points || !points.length) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+    ctx.stroke();
+  }
+
   function drawFloor() {
-    ctx.fillStyle = '#101825';
-    ctx.fillRect(0, 0, C.VIEW_W, C.VIEW_H);
-    // 网格
-    ctx.strokeStyle = 'rgba(120,160,210,.055)';
+    var W = C.VIEW_W, H = C.VIEW_H;
+    // 底色：中心稍亮的径向氛围光
+    var base = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.75);
+    base.addColorStop(0, '#172235');
+    base.addColorStop(0.6, '#111a28');
+    base.addColorStop(1, '#0b1119');
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, W, H);
+
+    // 地面细网格
+    ctx.strokeStyle = 'rgba(120,160,210,.06)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (var x = 0; x <= C.VIEW_W; x += C.TILE) { ctx.moveTo(x, 0); ctx.lineTo(x, C.VIEW_H); }
-    for (var y = 0; y <= C.VIEW_H; y += C.TILE) { ctx.moveTo(0, y); ctx.lineTo(C.VIEW_W, y); }
+    for (var x = 0; x <= W; x += C.TILE) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (var y = 0; y <= H; y += C.TILE) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
     ctx.stroke();
-    // 中心ring装饰
-    ctx.strokeStyle = 'rgba(120,160,210,.04)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(C.VIEW_W / 2, C.VIEW_H / 2, 150, 0, Math.PI * 2); ctx.stroke();
+
+    // 地面磨损纹理（确定性伪随机点，无需每帧随机）
+    ctx.fillStyle = 'rgba(120,160,210,.035)';
+    for (var i = 0; i < 90; i++) {
+      var px = ((i * 137.5) % W), py = ((i * 311.7) % H);
+      var s = 1 + (i % 3);
+      ctx.fillRect(px, py, s, s);
+    }
+
+    // 中心圆形装饰（双环 + 十字准星）
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.strokeStyle = 'rgba(120,170,220,.07)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,170,220,.045)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, 0, 128, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,170,220,.05)';
+    ctx.beginPath();
+    ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.stroke();
+    ctx.restore();
+
+    // 四角微光
+    [[40, 40], [W - 40, 40], [40, H - 40], [W - 40, H - 40]].forEach(function (p) {
+      var g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 70);
+      g.addColorStop(0, 'rgba(90,150,210,.06)'); g.addColorStop(1, 'rgba(90,150,210,0)');
+      ctx.fillStyle = g; ctx.fillRect(p[0] - 70, p[1] - 70, 140, 140);
+    });
+
+    // 暗角
+    var vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.68);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,.32)');
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
   }
 
   function drawWalls() {
@@ -642,28 +865,56 @@
       for (var c = 0; c < C.COLS; c++) {
         if (!C.isWallTile(walls, c, r)) continue;
         var x = c * T, y = r * T;
-        // 主体
-        var grad = ctx.createLinearGradient(x, y, x, y + T);
-        grad.addColorStop(0, '#33465e'); grad.addColorStop(1, '#1d2a3c');
+        // 落地投影（向右下偏移的柔和阴影，仅当右下是空地时）
+        if (!C.isWallTile(walls, c + 1, r) || !C.isWallTile(walls, c, r + 1)) {
+          ctx.fillStyle = 'rgba(0,0,0,.22)';
+          ctx.fillRect(x + 3, y + 4, T, T);
+        }
+        // 主体渐变（金属质感）
+        var grad = ctx.createLinearGradient(x, y, x + T, y + T);
+        grad.addColorStop(0, '#3c546f'); grad.addColorStop(0.5, '#2a3b51'); grad.addColorStop(1, '#1a2534');
         ctx.fillStyle = grad;
         ctx.fillRect(x, y, T, T);
-        // 顶部亮边
-        ctx.fillStyle = 'rgba(150,190,230,.22)';
-        ctx.fillRect(x, y, T, 4);
-        ctx.fillRect(x, y, 4, T);
-        // 底部暗边
-        ctx.fillStyle = 'rgba(0,0,0,.28)';
-        ctx.fillRect(x, y + T - 4, T, 4);
-        ctx.fillRect(x + T - 4, y, 4, T);
-        // 内嵌方块纹理
-        ctx.fillStyle = 'rgba(255,255,255,.035)';
-        ctx.fillRect(x + 9, y + 9, T - 18, T - 18);
+        // 顶部/左侧高光（模拟斜面受光）
+        ctx.fillStyle = 'rgba(170,205,240,.28)';
+        ctx.fillRect(x, y, T, 3); ctx.fillRect(x, y, 3, T);
+        ctx.fillStyle = 'rgba(170,205,240,.12)';
+        ctx.beginPath(); ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + 10, y + 3); ctx.lineTo(x + 3, y + 10); ctx.fill();
+        // 底部/右侧暗边
+        ctx.fillStyle = 'rgba(0,0,0,.32)';
+        ctx.fillRect(x, y + T - 3, T, 3); ctx.fillRect(x + T - 3, y, 3, T);
+        // 内嵌面板 + 内阴影
+        ctx.fillStyle = 'rgba(0,0,0,.14)';
+        ctx.fillRect(x + 6, y + 6, T - 12, T - 12);
+        var inner = ctx.createLinearGradient(x + 7, y + 7, x + T - 7, y + T - 7);
+        inner.addColorStop(0, 'rgba(90,125,165,.28)'); inner.addColorStop(1, 'rgba(30,45,65,.2)');
+        ctx.fillStyle = inner;
+        ctx.fillRect(x + 7, y + 7, T - 14, T - 14);
+        // 四角铆钉
+        ctx.fillStyle = 'rgba(190,215,240,.35)';
+        [[x + 5, y + 5], [x + T - 7, y + 5], [x + 5, y + T - 7], [x + T - 7, y + T - 7]].forEach(function (p) {
+          ctx.beginPath(); ctx.arc(p[0], p[1], 1.6, 0, Math.PI * 2); ctx.fill();
+        });
+        // 中央细十字纹理
+        ctx.strokeStyle = 'rgba(160,195,230,.08)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + T / 2, y + 12); ctx.lineTo(x + T / 2, y + T - 12);
+        ctx.moveTo(x + 12, y + T / 2); ctx.lineTo(x + T - 12, y + T / 2);
+        ctx.stroke();
       }
     }
   }
 
   function drawTank(t) {
     var blink = t.invuln > 0 && Math.floor(t.invuln * 12) % 2 === 0;
+    // 地面投影（世界坐标，不随车身旋转）
+    ctx.save();
+    ctx.globalAlpha = blink ? 0.18 : 0.4;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(t.x + 3, t.y + 5, C.TANK_R + 4, C.TANK_R + 1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.save();
     ctx.translate(t.x, t.y);
     ctx.rotate(t.angle);
@@ -738,11 +989,17 @@
     }
     var color = b.homing ? '#d16bdd' : (b.laser ? '#ff5252' : '#ffe08a');
     ctx.save();
-    ctx.shadowColor = color; ctx.shadowBlur = 12;
+    // 外层柔光晕
+    ctx.globalAlpha = 0.35;
+    ctx.shadowColor = color; ctx.shadowBlur = 22;
     ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 1.7, 0, Math.PI * 2); ctx.fill();
+    // 主体
+    ctx.globalAlpha = 1; ctx.shadowBlur = 12;
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.45, 0, Math.PI * 2); ctx.fill();
+    // 亮核
+    ctx.fillStyle = '#fff'; ctx.shadowBlur = 4;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.42, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -989,6 +1246,16 @@
     },
     activateCheat: activateCheat,
     pressKeys: function (arr) { arr.forEach(function (k) { checkSecretCode(k); }); },
+    // AI 调试接口
+    setDebug: function (on, which) {
+      debug.show = !!on;
+      if (which != null) lastDebugTank = which;
+      $('debugPanel').classList.toggle('hidden', !debug.show);
+      $('debugHint').classList.toggle('hidden', debug.show);
+      aiTrail[0] = []; aiTrail[1] = [];
+    },
+    getAIDebug: function () { return JSON.parse(JSON.stringify({ debug: debug, aiDebug: aiDebug, trailLens: [aiTrail[0].length, aiTrail[1].length] })); },
+    getPanelText: function () { return ['dbgMode','dbgSolution','dbgBounce','dbgTime','dbgCands','dbgThreats','dbgDist'].map(function (id) { return $(id).textContent; }); },
     pause: pauseGame, resume: resumeGame,
     endGame: endGame
   };
