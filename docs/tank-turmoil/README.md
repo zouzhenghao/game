@@ -1,118 +1,78 @@
-# 坦克动荡 · Tank Trouble 复刻版
+# TankTrouble Local
 
-一款完全依照经典《坦克动荡》(Tank Trouble) 机制制作的浏览器坦克对战游戏。打开 `index.html` 即玩，无需安装、无需联网、可直接分享。
+A local clone of the Tank Trouble game, with additional experimental gameplay modes and a custom dodging AI called **Vantage**.
 
-## 在线体验
+## What is included
 
-- **GitHub Pages**：https://zouzhenghao.github.io/game/tank-turmoil/
-- **GitHub 源码**：https://github.com/zouzhenghao/game/tree/main/docs/tank-turmoil
+- A runnable offline Tank Trouble game core.
+- Local guest/AI support and a small Python server for static files and local AJAX responses.
+- Experimental training and benchmark tooling for testing bullet-dodging behavior.
+- **Vantage**, a prediction-tree AI that evaluates tank operations against simulated projectile trajectories.
+- The original readable JavaScript references used when modifying the packaged runtime.
 
-## 原作依据
+## Quick start
 
-忠实复刻 Taylor-Davies Design Ltd 2007 年经典 Flash 游戏的核心机制：
+Requirements:
 
-| 原作机制 | 本作实现 |
-|---|---|
-| 俯视角迷宫坦克对战 | ✅ 6 张迷宫地图，立体金属质感方块墙 |
-| **子弹撞墙镜面反弹（会误伤自己）** | ✅ 多次反弹、分步连续碰撞检测、不穿墙 |
-| 移动契合坦克朝向（坦克式操控） | ✅ WASD/方向键 前进后退+转向 |
-| 单人挑战 AI"莱卡(Laika)" | ✅ 高级 AI，三档难度（Dmitry/Boris/Laika 梯队） |
-| 本地双人同屏 | ✅ 玩家2 独立键位 |
-| 每方 3 条命、击杀计分、回合重置 | ✅ 先得 10 分或时间结束领先者胜 |
-| 随机道具 | ✅ 护盾/三向弹/速射/加速/追踪弹/激光/地雷/隐身 共 8 种 |
-| 双摇杆（手机）+ 360°视角 | ✅ 触屏左右摇杆 + 开火键，横屏适配 |
+- Python 3.7+
+- A modern desktop browser
 
-## 高级 AI（本轮重点）
-
-不再是"朝敌人方向无脑开火"，而是把反弹弹道变成可计算的搜索问题。算法依据来自原作复刻项目与 AI 研究资料（Laika 的多级光线反弹预判、移动靶提前量 16%→67%、自伤标签在首次撞墙后翻转、rollout 短程模拟）。
-
-模块 `js/ai.js`（纯函数，可独立测试）包含：
-
-| 能力 | 说明 |
-|---|---|
-| **raycastWithBounces** | 带子弹半径的射线投射，逐次撞墙镜面反射，返回完整路径与反弹点 |
-| **findShotSolution** | 两阶段选角：72~108 路扇区粗筛 → 命中角两侧精扫（±6~14 步），综合飞行时间/反弹次数/自伤风险打分 |
-| **提前量（lead）** | 迭代预测目标在弹丸飞行时间后的位置（"对点选角"），移动靶命中率大幅提升 |
-| **自伤规避** | 首次撞墙后弹丸对自己致命——预判路径若回弹到自身则重罚该解 |
-| **predictBulletThreat** | 对每颗来袭子弹做带反弹的威胁预测，算最近接近点（CPA）与时间 |
-| **rolloutSafety** | 8 方向短程模拟 24 帧，用最小弹-车距离评分，挑最安全机动方向 |
-| **astarPath** | 无可射角度时 A* 网格寻路，绕墙移动到有利位置 |
-
-决策优先级：**躲弹（rollout）> 反弹命中（两阶段选角）> 绕墙寻位**。难度通过射线数、精扫步数、瞄准噪声、射速区分；外挂使用最高档参数。
-
-### AI 可视化调试层
-
-按 **V** 键打开，直接在战场上画出 AI 的"思考"：
-
-- **金色虚线**：最佳弹道（含反弹点与反弹次数、预计命中用时）
-- **橙黄细线**：候选射线扇区（颜色/粗细按评分编码）
-- **红色虚线**：来袭子弹的带反弹威胁预测轨迹
-- **绿色箭头**：8 方向躲避安全评分
-- **蓝/红残影**：AI 移动轨迹
-- **左侧面板**：当前状态（直射瞄准/反弹预判/紧急躲弹/绕墙寻位）、射击解是否安全、反弹次数、命中用时、候选角数量、威胁弹数量、距敌距离
-
-快捷键：`V` 开关 · `Tab` 切换观察对象 · `1/2/3/4` 切换各图层 · `Shift+V` 同时显示双 AI。
-
-## ⚡ 超级外挂（隐藏彩蛋）
-
-给任意一位玩家开启**自动游玩**——由上面的高级 AI 接管，会走位、躲弹、预判瞄准、借墙壁反弹开火。两位玩家都开启即 **AI vs AI 自动对战**，可纯观赏。单人模式下玩家1 也能开挂自动挑战莱卡。
-
-| 方式 | 操作 | 效果 |
-|---|---|---|
-| **键盘神秘口令** | 游戏中输入 ↑↑↓↓←→←→**BA** | 开启/关闭玩家1 外挂 |
-| | 游戏中输入 ↑↑↓↓←→←→**YX** | 开启/关闭玩家2 外挂 |
-| **文字口令** | 主菜单点底部 `· · ·` 打开隐藏终端，输入口令 | 一次开启/关闭双玩家 |
-
-可用文字口令：`supercheat`、`超级牛逼`、`godmode`、`wallhack`、`aimbot`；`off` 全部关闭。
-
-再次输入同一口令即可关闭对应玩家的外挂。激活时有金色横幅、全屏光晕、坦克金色旋转光环与 `CHEAT` 标识，HUD 显示"外挂运行中"徽章。
-
-## 运行与操作
-
-- **本地**：双击 `index.html`（Chrome / Edge 推荐），手机横屏最佳
-- **玩家1**：`W/S` 前进后退，`A/D` 转向，`空格` 开火
-- **玩家2**：`↑/↓` 前进后退，`←/→` 转向，`回车` 开火
-- **手机**：左摇杆移动转向，右侧开火键（双人左右各一套）
-- **暂停**：`P` 或 `Esc`
-
-## 画质
-
-Canvas 程序化绘制，无外部美术资源：金属墙面立体高光/内阴影/铆钉/落地投影，地面径向氛围光/磨损纹理/双环准星/暗角，坦克地面投影与履带细节，子弹多层辉光与渐隐拖尾，爆炸粒子/冲击波/屏幕震动，WebAudio 合成音效。
-
-## 项目结构
-
-```
-tank-turmoil/
-├── index.html          # 页面 + UI + AI 调试面板
-├── style.css           # 样式（桌面 + 手机横屏 + 调试面板）
-├── js/
-│   ├── core.js         # 纯逻辑：碰撞/反弹/地图/基础AI/道具/外挂口令
-│   ├── ai.js           # 高级 AI：反弹预判/选角/威胁/rollout/A*
-│   └── game.js         # 表现层：渲染/输入/状态机/粒子/音效/可视化
-└── tests/
-    ├── core.test.js          # 31 项：碰撞/反弹/AI/外挂/地图/道具
-    ├── ai-advanced.test.js   # 25 项：高级 AI 算法
-    ├── ai-visual.test.js     # 9 项：浏览器端 AI 可视化与命中
-    ├── browser.test.js       # 12 项：交互/计分/道具/暂停
-    ├── ai.test.js            # 3 项：AI 行为
-    └── cheat.test.js         # 11 项：外挂
-```
-
-合计 **91 项测试全部通过**。
-
-## 测试运行
+Run:
 
 ```bash
-# 启动带调试端口的 Chrome（浏览器测试用）
-chrome --headless=new --remote-debugging-port=9224 --user-data-dir=<临时目录> --window-size=1280,900 file:///.../index.html
-
-# 纯 Node 测试
-node tests/core.test.js
-node tests/ai-advanced.test.js
-
-# 浏览器测试（端口可用 CDP_PORT 覆盖，默认 9222；ai-visual 默认 9224）
-CDP_PORT=9224 node tests/browser.test.js
-CDP_PORT=9224 node tests/ai.test.js
-CDP_PORT=9224 node tests/cheat.test.js
-node tests/ai-visual.test.js
+cd game_core
+python server.py
 ```
+
+Then open the URL printed by the server (normally <http://127.0.0.1:8000/>).
+
+On Windows, you can also double-click:
+
+```text
+game_core/启动游戏.bat
+```
+
+Do not open `game_core/index.html` directly; browser CORS restrictions prevent its scripts and assets from loading.
+
+## Repository layout
+
+```text
+game_core/        Runnable game core
+  index.html      Game entry point
+  server.py       Local HTTP/AJAX server
+  js/             Runtime JavaScript and Vantage modules
+  css/            Styles
+  assets/         Game assets
+  original_js/    Readable source references
+  training_configs/
+```
+
+## Vantage
+
+Vantage is the custom AI prototype in this repository. Its main modules are:
+
+```text
+game_core/js/vantage_sandbox.js   Physics sandbox and projectile simulation
+game_core/js/vantage_scoring.js   Scoring, threat calculation, and rollout evaluation
+game_core/js/vantage_tree.js      Prediction tree, route selection, and execution
+game_core/js/ai_vantage.js        AI adapter
+game_core/js/vantage_testbench.js Debug/test workbench
+```
+
+The debug workbench can pause the game, step frame-by-frame, inspect the prediction tree, and export diagnostics.
+
+## Using the Vantage panel
+
+New to Vantage? Read the beginner-friendly panel guide:
+
+```text
+docs/Vantage躲弹实现/面板使用指南-新人版.md
+```
+
+It explains every button, the difference between the automatic mode and the tree mode, what each experiment category means, how to move/reset the tree view, and a safe recommended starting configuration. The panel also contains a collapsible “新人上手指南” section with the same quick reference.
+
+## License
+
+The repository code is under the MIT license in `LICENSE`.
+
+Tank Trouble assets and original game code belong to their respective owners. This project is intended for local study and experimentation; please do not redistribute the official assets commercially.
