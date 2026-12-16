@@ -1,5 +1,13 @@
 # TankTrouble-Local + SuperAI 改造版
 
+## 在线链接
+
+- **改造版（官方源码 + SuperAI）**：https://zouzhenghao.github.io/game/tank-turmoil/
+- **旧版复刻备份**：https://zouzhenghao.github.io/game/tank-turmoil-classic/
+- **源码**：https://github.com/zouzhenghao/game/tree/main/docs/tank-turmoil
+
+线上已端到端验证：SuperAI 接管 AI、反弹预判解命中、可视化面板渲染均正常。上游游戏有 435 个脚本标签与 27MB 素材，GitHub Pages 首次加载约需 1–2 分钟，请耐心等待进入菜单。
+
 ## 来源与许可
 
 本工程完整搬自 GitHub 开源项目 [L-Shy-P/TankTrouble-Local](https://github.com/L-Shy-P/TankTrouble-Local)（MIT License，版权归原作者 L-Shy-P，见根目录 `LICENSE`）。
