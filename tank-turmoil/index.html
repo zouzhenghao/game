@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>坦克动荡 · Tank Trouble 复刻</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- 游戏画布：逻辑 960x640，等比缩放 -->
+  <div id="stage">
+    <canvas id="game" width="960" height="640"></canvas>
+
+    <!-- 顶部 HUD -->
+    <div id="hud" class="overlay hidden">
+      <div class="hud-side hud-left">
+        <div class="hud-name" id="name1">玩家 1</div>
+        <div class="hud-score" id="score1">0</div>
+        <div class="hud-lives" id="lives1"></div>
+        <div class="hud-buffs" id="buffs1"></div>
+        <div class="cheat-badge hidden" id="cheatBadge1">⚡ 外挂运行中</div>
+      </div>
+      <div class="hud-center">
+        <div class="hud-timer" id="timer">01:00</div>
+        <div class="hud-map" id="hudMap">经典竞技场</div>
+        <button class="icon-btn" id="btnPause" aria-label="暂停">❚❚</button>
+      </div>
+      <div class="hud-side hud-right">
+        <div class="hud-name" id="name2">莱卡 AI</div>
+        <div class="hud-score" id="score2">0</div>
+        <div class="hud-lives" id="lives2"></div>
+        <div class="hud-buffs" id="buffs2"></div>
+        <div class="cheat-badge hidden" id="cheatBadge2">⚡ 外挂运行中</div>
+      </div>
+    </div>
+
+    <!-- 回合提示（GO / 击杀 / 重生） -->
+    <div id="toast" class="overlay toast hidden"></div>
+
+    <!-- 外挂激活横幅 -->
+    <div id="cheatBanner" class="cheat-banner hidden"></div>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="overlay screen">
+      <div class="menu-panel">
+        <div class="title-wrap">
+          <div class="title-sub">TANK TROUBLE · 复刻版</div>
+          <h1 class="title">坦克动荡</h1>
+          <div class="title-line"></div>
+          <p class="tagline">子弹会反弹 —— 算好角度，别打中自己</p>
+        </div>
+
+        <div class="menu-group">
+          <div class="group-label">游戏模式</div>
+          <div class="seg" id="modeSeg">
+            <button class="seg-btn active" data-mode="solo">单人 · 挑战莱卡</button>
+            <button class="seg-btn" data-mode="duo">本地双人</button>
+          </div>
+        </div>
+
+        <div class="menu-group" id="diffGroup">
+          <div class="group-label">AI 难度</div>
+          <div class="seg" id="diffSeg">
+            <button class="seg-btn" data-diff="EASY">简单</button>
+            <button class="seg-btn active" data-diff="NORMAL">普通</button>
+            <button class="seg-btn" data-diff="INSANE">疯狂</button>
+          </div>
+        </div>
+
+        <div class="menu-group">
+          <div class="group-label">选择地图</div>
+          <div class="map-grid" id="mapGrid"></div>
+          <div class="map-desc" id="mapDesc">对称四角，最贴近原作手感</div>
+        </div>
+
+        <button class="primary-btn" id="btnStart">开 始 战 斗</button>
+        <button class="text-btn" id="btnHelp">玩法说明</button>
+        <button class="secret-entry" id="btnSecret" title="听说这里有隐藏力量…">· · ·</button>
+        <div class="menu-foot">先得 <b>10</b> 分获胜 · 每局 <b>3</b> 条命 · 墙壁反弹子弹</div>
+      </div>
+    </div>
+
+    <!-- 玩法说明 -->
+    <div id="help" class="overlay screen hidden">
+      <div class="panel help-panel">
+        <h2>玩法说明</h2>
+        <div class="help-cols">
+          <div>
+            <h3>操作</h3>
+            <p><b>玩家1：</b>W/S 前进后退，A/D 转向，空格开火</p>
+            <p><b>玩家2：</b>↑/↓ 前进后退，←/→ 转向，回车开火</p>
+            <p><b>手机：</b>左侧摇杆控制移动转向，右侧按钮开火（双人时左右各一套）</p>
+            <p><b>其他：</b>P 或 Esc 暂停</p>
+          </div>
+          <div>
+            <h3>核心规则</h3>
+            <p>· <b>子弹撞墙会反弹</b>，可多次反弹，也会打中自己，务必算好角度</p>
+            <p>· 移动方向契合坦克朝向，想象自己坐在坦克里</p>
+            <p>· 被击中损失一条命，3 条命打光对方得 1 分并重置</p>
+            <p>· 战场随机刷新道具：护盾/三向弹/速射/加速/追踪弹/激光/地雷/隐身</p>
+            <p>· 先得 10 分或时间结束时领先者获胜</p>
+          </div>
+        </div>
+        <button class="primary-btn" id="btnHelpBack">返 回</button>
+      </div>
+    </div>
+
+    <!-- 神秘口令面板 -->
+    <div id="secret" class="overlay screen hidden">
+      <div class="panel small-panel">
+        <div class="secret-icon">✦</div>
+        <h2>隐藏终端</h2>
+        <p class="secret-hint">输入神秘口令，唤醒沉睡的力量…</p>
+        <input type="text" id="secretInput" class="secret-input" placeholder="输入口令…" autocomplete="off" spellcheck="false">
+        <div id="secretMsg" class="secret-msg"></div>
+        <button class="primary-btn" id="btnSecretGo">唤 醒</button>
+        <button class="ghost-btn" id="btnSecretBack">返回</button>
+        <div class="secret-foot">提示：↑↑↓↓←→←→BA</div>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="pause" class="overlay screen hidden">
+      <div class="panel small-panel">
+        <h2>已暂停</h2>
+        <button class="primary-btn" id="btnResume">继 续</button>
+        <button class="ghost-btn" id="btnRestart">重新开始</button>
+        <button class="ghost-btn" id="btnQuit">返回主菜单</button>
+      </div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="result" class="overlay screen hidden">
+      <div class="panel small-panel">
+        <div class="result-crown">★</div>
+        <h2 id="resultTitle">胜利！</h2>
+        <div class="result-score" id="resultScore">10 : 6</div>
+        <div class="result-detail" id="resultDetail"></div>
+        <button class="primary-btn" id="btnAgain">再 战 一 局</button>
+        <button class="ghost-btn" id="btnResultQuit">返回主菜单</button>
+      </div>
+    </div>
+
+    <!-- 触屏控制：单人(左摇杆+右开火) / 双人(左右各一套) -->
+    <div id="touchUI" class="overlay hidden">
+      <div class="stick-zone" id="stickZone1">
+        <div class="stick-base"><div class="stick-knob" id="knob1"></div></div>
+        <button class="fire-btn" id="fire1">开火</button>
+      </div>
+      <div class="stick-zone right" id="stickZone2">
+        <div class="stick-base"><div class="stick-knob" id="knob2"></div></div>
+        <button class="fire-btn" id="fire2">开火</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotateHint">请横屏游玩以获得最佳体验 ↻</div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
