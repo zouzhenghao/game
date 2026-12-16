@@ -66,15 +66,19 @@
     try { type = num(b.getType && b.getType(), 0); } catch (e6) {}
     return { id: id, x: x, y: y, vx: vx, vy: vy, owner: owner, type: type };
   }
+  // 墙几何按 maze 对象缓存：同一地图只构建一次边表，换图自动失效
+  var wallCache = { maze: null, data: null };
   function readWalls(gc, aiId) {
+    var maze = gc.getMaze ? gc.getMaze() : null;
+    if (wallCache.maze && maze === wallCache.maze && wallCache.data) return wallCache.data;
     var shapes = null;
     try {
       if (global.VantageSandbox && global.VantageSandbox.getFusedWallShapes) {
         shapes = global.VantageSandbox.getFusedWallShapes(gc, aiId);
       }
     } catch (e) { shapes = null; }
-    if (!shapes || !shapes.length || !shapes[0].verts) return null;
-    // 预计算边，避免每帧重复构造对象
+    if (!shapes || !shapes.length || !shapes[0].verts) return wallCache.data;
+    // 预计算边
     var edges = [];
     for (var i = 0; i < shapes.length; i++) {
       var v = shapes[i].verts;
@@ -84,7 +88,23 @@
         edges.push({ ax: a.x, ay: a.y, ex: b.x - a.x, ey: b.y - a.y });
       }
     }
-    return { edges: edges, shapes: shapes };
+    var data = { edges: edges, shapes: shapes };
+    wallCache.maze = maze; wallCache.data = data;
+    return data;
+  }
+
+  function readCollectibles(gc) {
+    var out = [];
+    try {
+      var cs = gc.getCollectibles ? gc.getCollectibles() : null;
+      if (!cs) return out;
+      for (var id in cs) {
+        if (!Object.prototype.hasOwnProperty.call(cs, id)) continue;
+        var c = cs[id];
+        try { out.push({ id: id, type: num(c.getType && c.getType(), 0), x: num(c.getX(), 0), y: num(c.getY(), 0) }); } catch (e) {}
+      }
+    } catch (eAll) {}
+    return out;
   }
 
   // ---------------------------------------------------------------- 射线 / 反射
@@ -346,6 +366,19 @@
     }
     var threats = bullets.map(function (b) { return predictThreat(walls, b, me, CFG.threatHorizon); }).filter(Boolean);
     var urgent = threats.filter(function (t) { return t.danger && t.time < 0.75; });
+    var warn = threats.filter(function (t) { return t.danger && t.time >= 0.75 && t.time < 1.4; });
+    var distToEnemy = len(enemy.x - me.x, enemy.y - me.y);
+    var collectibles = readCollectibles(gc);
+    var pickup = null;
+    for (var ci = 0; ci < collectibles.length; ci++) {
+      var c = collectibles[ci];
+      var cd = len(c.x - me.x, c.y - me.y);
+      var clear = !nearestWall(walls, me.x, me.y, (c.x - me.x) / (cd || 1), (c.y - me.y) / (cd || 1), cd);
+      if (cd < 14 && cd > 1.2 && clear && (!pickup || cd < pickup.dist)) {
+        pickup = { x: c.x, y: c.y, type: c.type, dist: cd };
+      }
+    }
+    var reason = '';
 
     var shot = findShot(walls, me, enemy, {});
     var aim = shot.solution ? shot.solution.angle : Math.atan2(enemy.x - me.x, -(enemy.y - me.y));
@@ -365,6 +398,7 @@
       forward = Math.abs(angleDiff(desired, me.rot)) < 0.6;
       back = !forward && Math.abs(angleDiff(desired, me.rot)) > 2.2;
       fire = canFire && shot.solution && shot.solution.res.hitTarget && !shot.solution.res.hitSelf && Math.abs(diff) < CFG.fireCone * 1.6;
+      reason = '来袭弹 ' + urgent.length + ' 发，最近 ' + Math.round(urgent[0].time * 1000) + 'ms';
     } else if (shot.solution && shot.solution.res.hitTarget && !shot.solution.res.hitSelf) {
       mode = shot.solution.res.bounces > 0 ? '反弹预判' : '直射瞄准';
       desired = aim;
@@ -372,9 +406,21 @@
       right = diff < -0.045;
       forward = Math.abs(diff) < 0.45;
       back = Math.abs(diff) > 2.5;
+      // 贴脸时后撤保持射界，避免被近身糊脸
+      if (distToEnemy < 4.5) { back = true; forward = false; }
       fire = canFire && Math.abs(diff) < CFG.fireCone;
+      reason = (shot.solution.res.bounces > 0 ? '借墙 ' + shot.solution.res.bounces + ' 次反弹' : '直线瞄准') +
+        ' · 距敌 ' + distToEnemy.toFixed(1) + (distToEnemy < 4.5 ? '（后撤）' : '');
+    } else if (pickup && !warn.length) {
+      mode = '拾取道具';
+      desired = Math.atan2(pickup.x - me.x, -(pickup.y - me.y));
+      var pd = angleDiff(desired, me.rot);
+      left = pd > 0.06; right = pd < -0.06;
+      forward = Math.abs(pd) < 1.0; back = Math.abs(pd) > 2.6;
+      fire = canFire && Math.abs(diff) < CFG.fireCone && shot.solution && shot.solution.res.hitTarget;
+      reason = '道具#' + pickup.type + ' 距离 ' + pickup.dist.toFixed(1) + '，顺路拾取';
     } else {
-      mode = '绕墙寻位';
+      mode = warn.length ? '警戒走位' : '绕墙寻位';
       var ap = approach(walls, me, enemy);
       desired = ap.angle;
       var ad = angleDiff(desired, me.rot);
@@ -383,6 +429,7 @@
       forward = Math.abs(ad) < 0.9;
       back = Math.abs(ad) > 2.6;
       fire = canFire && Math.abs(diff) < CFG.fireCone && shot.solution && shot.solution.res.hitTarget;
+      reason = warn.length ? '预警弹 ' + warn.length + ' 发，侧向规避中' : '无直射解，绕墙找反弹角度';
     }
 
     if (debugOut) {
@@ -401,12 +448,21 @@
       debugOut.candidates = shot.candidates.map(function (c) {
         return { angle: c.angle, score: c.score, path: c.res.points, hit: c.res.hitTarget };
       });
-      debugOut.threats = threats.map(function (t) { return { path: t.path, danger: t.danger, time: t.time }; });
+      debugOut.threats = threats.map(function (t) {
+        return { path: t.path, danger: t.danger, time: t.time, level: t.time < 0.75 ? '紧急' : (t.time < 1.4 ? '预警' : '观察') };
+      });
       debugOut.dirs = rollout(walls, me, threats);
+      debugOut.reason = reason;
+      debugOut.dist = distToEnemy;
+      debugOut.bullets = bullets;
+      debugOut.collectibles = collectibles;
+      debugOut.pickup = pickup;
+      var leadT = shot.solution ? (shot.solution.res.hitTime || shot.solution.res.time || 0.35) : 0.35;
+      debugOut.leadTarget = { x: enemy.x + enemy.vx * leadT * 0.85, y: enemy.y + enemy.vy * leadT * 0.85 };
       debugOut.frame = (debugOut.frame || 0) + 1;
     }
 
-    return { forward: forward, back: back, left: left, right: right, fire: fire, mode: mode };
+    return { forward: forward, back: back, left: left, right: right, fire: fire, mode: mode, reason: reason };
   }
 
   // ---------------------------------------------------------------- 契约实现
@@ -417,6 +473,9 @@
       a.debug = { aiId: aiId, frame: 0 };
       a.input = { forward: false, back: false, left: false, right: false, fire: false };
       a.fireCooldown = 0;
+      a.tick = 0;
+      a.trail = [];
+      a.bulletTrail = {};
       return a;
     },
     proto: {
@@ -428,6 +487,25 @@
         if (fire) this.fireCooldown = 0.12;
         this.input = out;
         this.submit(out.forward, out.back, out.left, out.right, fire);
+
+        // 轨迹采样（每 3 帧一次，限制长度，开销可忽略）
+        this.tick++;
+        if (this.tick % 3 === 0) {
+          if (this.debug.pos) {
+            this.trail.push({ x: this.debug.pos.x, y: this.debug.pos.y });
+            if (this.trail.length > 45) this.trail.shift();
+          }
+          var seen = {};
+          (this.debug.bullets || []).forEach(function (b) {
+            seen[b.id] = 1;
+            var arr = this.bulletTrail[b.id] || (this.bulletTrail[b.id] = []);
+            arr.push({ x: b.x, y: b.y, owner: b.owner });
+            if (arr.length > 24) arr.shift();
+          }, this);
+          for (var k in this.bulletTrail) if (!seen[k]) delete this.bulletTrail[k];
+        }
+        this.debug.trail = this.trail;
+        this.debug.bulletTrail = this.bulletTrail;
       },
       submit: function (f, b, l, r, fire) {
         try {
@@ -523,10 +601,18 @@
       if (!CFG.debug || !this.ctx || !this.data) return;
       var g = this.ctx, d = this.data;
       g.clearRect(0, 0, this.canvas.width, this.canvas.height);
-      // 世界坐标 -> Phaser 屏幕坐标：gameGroup 有缩放与偏移，必须换算，否则轨迹挤在左上角
+      // 世界坐标 -> Phaser 屏幕坐标：逻辑单位 ×20（上游格子像素），再经 gameGroup 缩放与偏移。
+      // 动态从坦克显示对象定标，避免上游改比例后可视化错位。
       var st = global.Phaser && Phaser.GAMES && Phaser.GAMES[0].state.states.Game;
       var gg = st && st.gameGroup;
-      var ox = gg ? gg.x : 0, oy = gg ? gg.y : 0, sc = gg ? gg.scale.x : 1;
+      var base = 20;
+      var sprite = st && st.tankGroup && st.tankGroup.children && st.tankGroup.children[0];
+      if (sprite && d.pos && d.pos.x) {
+        var ratio = sprite.x / d.pos.x;
+        if (ratio > 0.1 && ratio < 1000) base = ratio;
+      }
+      var sc = (gg ? gg.scale.x : 1) * base;
+      var ox = gg ? gg.x : 0, oy = gg ? gg.y : 0;
       function P(p) { return { x: ox + p.x * sc, y: oy + p.y * sc }; }
       function strokePath(p) {
         if (!p || p.length < 2) return;
@@ -554,6 +640,43 @@
           g.fillStyle = '#ffd76e'; g.beginPath(); g.arc(q2.x, q2.y, 3, 0, Math.PI * 2); g.fill();
         }
       }
+      // AI 移动轨迹（青色渐隐连线）—— 直观看到 AI 走过哪里
+      var trail = d.trail || [];
+      for (var ti = 1; ti < trail.length; ti++) {
+        g.strokeStyle = 'rgba(90,220,240,' + (0.06 + 0.5 * ti / trail.length).toFixed(3) + ')';
+        g.lineWidth = 1.2;
+        var ta = P(trail[ti - 1]), tb = P(trail[ti]);
+        g.beginPath(); g.moveTo(ta.x, ta.y); g.lineTo(tb.x, tb.y); g.stroke();
+      }
+      // 子弹实际轨迹（青色点），与预测弹道对照
+      var bt = d.bulletTrail || {};
+      for (var bk in bt) {
+        var arr = bt[bk];
+        for (var bi = 0; bi < arr.length; bi++) {
+          var bp = P(arr[bi]);
+          g.fillStyle = 'rgba(120,230,255,' + (0.12 + 0.6 * bi / arr.length).toFixed(3) + ')';
+          g.beginPath(); g.arc(bp.x, bp.y, 1.4, 0, Math.PI * 2); g.fill();
+        }
+      }
+      // 提前量目标（黄色十字）
+      if (d.leadTarget) {
+        var lp = P(d.leadTarget);
+        g.strokeStyle = 'rgba(255,225,120,.9)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(lp.x - 5, lp.y); g.lineTo(lp.x + 5, lp.y);
+        g.moveTo(lp.x, lp.y - 5); g.lineTo(lp.x, lp.y + 5); g.stroke();
+      }
+      // 预计命中点（白色圆圈）
+      if (d.solution && d.solution.path && d.solution.path.length) {
+        var ip = P(d.solution.path[d.solution.path.length - 1]);
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(ip.x, ip.y, 5, 0, Math.PI * 2); g.stroke();
+      }
+      // 道具位置（紫色方框）
+      (d.collectibles || []).forEach(function (c) {
+        var cp = P(c);
+        g.strokeStyle = 'rgba(210,140,255,.75)'; g.lineWidth = 1.2;
+        g.strokeRect(cp.x - 3, cp.y - 3, 6, 6);
+      });
       // 躲避方向（绿）
       (d.dirs || []).slice(0, 3).forEach(function (q) {
         if (!d.pos) return;
@@ -570,9 +693,13 @@
           '<div>反弹次数 <b style="float:right">' + (s.bounces === undefined ? '-' : s.bounces) + '</b></div>' +
           '<div>预计命中 <b style="float:right">' + (s.time ? s.time.toFixed(2) + 's' : '-') + '</b></div>' +
           '<div>瞄准误差 <b style="float:right">' + (d.diff === undefined ? '-' : d.diff.toFixed(2)) + '</b></div>' +
+          '<div>距敌 <b style="float:right">' + (d.dist === undefined ? '-' : d.dist.toFixed(1)) + '</b></div>' +
           '<div>威胁弹数 <b style="float:right">' + (d.threats || []).filter(function (t) { return t.danger; }).length + '</b></div>' +
           '<div>决策帧 <b style="float:right">' + d.frame + '</b></div>' +
-          '<div style="margin-top:6px;color:#8fa0b8;font-size:10px">金=最佳弹道 橙=候选扇区<br>红=威胁轨迹 绿=躲避方向</div>';
+          '<div style="margin-top:6px;padding:6px;background:rgba(127,212,255,.08);border-radius:5px;color:#d6e8ff;font-size:10px;line-height:1.5">' +
+          (d.reason || '分析中') + '</div>' +
+          '<div style="margin-top:6px;color:#8fa0b8;font-size:10px;line-height:1.5">' +
+          '金=弹道 橙=候选 红=威胁 绿=躲避<br>青=实际轨迹 黄十字=提前量<br>白圈=命中点 紫框=道具</div>';
       }
     }
   };
