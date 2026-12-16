@@ -22,7 +22,8 @@
 ## 运行
 
 - **本地**：直接双击 `index.html` 用浏览器打开（Chrome / Edge 推荐）。手机横屏体验最佳。
-- **在线**：GitHub Pages 地址见仓库 Settings → Pages，或在浏览器打开 `https://zouzhenghao.github.io/tank-turmoil/`。
+- **在线（GitHub Pages）**：https://zouzhenghao.github.io/game/tank-turmoil/
+- **GitHub 源码**：https://github.com/zouzhenghao/game/tree/main/docs/tank-turmoil
 
 ## 操作
 
