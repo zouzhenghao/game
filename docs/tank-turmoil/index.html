@@ -35,6 +35,28 @@
     });
   }catch(e){}
 })();
+// ===== 早期注入：拦截训练系统 API（GitHub Pages 无后端，避免启动被拖慢 150 秒）=====
+// 上游 training_mode.js 启动时会 fetch /api/training-configs/*，静态托管下这些请求
+// 返回 404 且极慢，导致 Phaser 卡在 Boot。这里同步返回空成功响应，训练面板仍可用。
+(function(){
+  var origFetch = window.fetch;
+  if (typeof origFetch !== 'function') return;
+  function fakeResp() {
+    return Promise.resolve({
+      ok: true, status: 200, statusText: 'OK',
+      _body: '{"ok":true,"files":[]}',
+      json: function(){ return Promise.resolve({ ok: true, files: [] }); },
+      text: function(){ return Promise.resolve('{"ok":true,"files":[]}'); }
+    });
+  }
+  window.fetch = function(input, init){
+    try {
+      var url = (typeof input === 'string') ? input : (input && input.url) || '';
+      if (/training-configs|\/api\//.test(url)) return fakeResp();
+    } catch(e){}
+    return origFetch.apply(this, arguments);
+  };
+})();
 // ===== 早期注入：全局变量 + CSS（必须在JS文件加载前执行）=====
 var g_users=[];
 var g_guests=[];
