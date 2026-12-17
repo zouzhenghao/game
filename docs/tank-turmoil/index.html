@@ -159,8 +159,8 @@ window.addEventListener('error', function(e) {
         }
       };
     </script>
-    <script async src="//ajax.googleapis.com/ajax/libs/webfont/1.6.16/webfont.js"
-            onerror="console.warn('[本地版] 外网 webfont 加载失败，已用本地 css/fonts.css 兜底（不影响游戏）')"></script>
+    <!-- 移除外网 webfont.js：国内访问 googleapis 会超时 40s+ 阻塞脚本链。
+         上方已定义本地 WebFont.load 兜底（加载 css/fonts.css），字体与启动均不受影响。 -->
     
     
 
