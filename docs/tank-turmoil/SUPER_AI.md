@@ -3,10 +3,25 @@
 ## 在线链接
 
 - **改造版（官方源码 + SuperAI）**：https://zouzhenghao.github.io/game/tank-turmoil/
-- **旧版复刻备份**：https://zouzhenghao.github.io/game/tank-turmoil-classic/
+- **轻量复刻版（秒开，约 2.5 秒）**：https://zouzhenghao.github.io/game/tank-turmoil-lite/ — 若只想快速对战或嫌源码版加载慢，用这个
 - **源码**：https://github.com/zouzhenghao/game/tree/main/docs/tank-turmoil
 
-线上已端到端验证：SuperAI 接管 AI、反弹预判解命中、可视化面板渲染均正常。上游游戏有 435 个脚本标签与 27MB 素材，GitHub Pages 首次加载约需 1–2 分钟，请耐心等待进入菜单。
+线上已端到端验证：SuperAI 接管 AI、反弹预判解命中、可视化面板渲染均正常。
+
+### 关于"训练"与加载慢
+
+游戏里的**训练面板 / 发射源 / Vantage 基准测试**全部是上游原作者自带的功能（`training_mode.js`、`vantage_training_bench.js`、`training_configs/`），非本工程新增；SuperAI 模块 `super_ai.js` 内不含任何训练代码。训练面板不影响正常对战。
+
+源码版本体庞大（435 个脚本、27MB 素材），加载慢的根因经实测分解如下：
+
+| 优化项 | 状态 | 效果 |
+|---|---|---|
+| 6 首背景音乐 21MB → 单曲复用 | 已上线 | 下载从 21MB 降到约 14KB（原文件保留在 `assets/audio/original/`） |
+| 训练配置 API（/api/training-configs/*）静态托管 404 | 已上线（早期 fetch 兜底） | 消除启动时的慢速 404 |
+| 外网 webfont.js（googleapis，国内超时） | 已上线（已删除，本地字体兜底） | 消除外网阻塞 |
+| 本地 HTTP 服务冷启动 | — | 实测 3.3 秒进入菜单，代码本身健康 |
+
+在受限网络/代理环境下，GitHub Pages 的数百个小资源仍可能排队导致首屏约 1–2 分钟；直连通常快得多。**如需秒开，请直接用轻量复刻版链接**。
 
 ## 来源与许可
 
