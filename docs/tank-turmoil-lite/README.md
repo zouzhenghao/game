@@ -4,8 +4,12 @@
 
 ## 在线体验
 
-- **GitHub Pages**：https://zouzhenghao.github.io/game/tank-turmoil/
-- **GitHub 源码**：https://github.com/zouzhenghao/game/tree/main/docs/tank-turmoil
+- **轻量复刻版（秒开，推荐）**：https://zouzhenghao.github.io/game/tank-turmoil-lite/ — 仅 4 个资源、约 2.5 秒进入游戏，功能完整
+- **官方源码改造版（画质更高，加载较慢）**：https://zouzhenghao.github.io/game/tank-turmoil/
+
+两个版本同时在线、功能各自独立：本目录是**轻量复刻版**（自研 Canvas，秒开）；另一版本是搬来的官方完整源码 + SuperAI。若追求快速进入与流畅对战用轻量版，追求官方原版画质用源码版。
+
+- **GitHub 源码**：https://github.com/zouzhenghao/game/tree/main/docs/tank-turmoil-lite
 
 ## 原作依据
 
