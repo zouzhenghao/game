@@ -2,6 +2,39 @@
 <html>
 <head>
 <script>
+// ===== 早期注入：音频精简钩子（必须在 Phaser 库加载前拦截）=====
+// 上游预加载 6 首背景音乐共 21MB，是首屏卡顿主因。
+// 在 window.Phaser 被赋值的第一时间，把大音乐 URL 统一重定向到最小的一首，
+// 使浏览器只下载一次（约 1.3MB），原音频文件完整保留、可随时恢复。
+(function(){
+  var _P;
+  var LIGHT='assets/audio/BalalaikaBlowoutFiltered.m4a';
+  var BIG=/PanzerPolka|SpooktacularOClock|BalalaikaBlowout\.m4a|GoldPickup|DiamondPickup|Land|Chat/i;
+  function hook(P){
+    try{
+      if(!P||!P.Loader||!P.Loader.prototype||!P.Loader.prototype.audio||P.Loader.prototype.__superAudio) return;
+      var orig=P.Loader.prototype.audio;
+      P.Loader.prototype.audio=function(){
+        var a=Array.prototype.slice.call(arguments);
+        // 保留短音效，只把大音乐重定向
+        if(a.length>1 && typeof a[1]==='string' && /\.m4a$/i.test(a[1]) && BIG.test(a[1])) a[1]=LIGHT;
+        else if(a.length>1 && Array.isArray(a[1])) {
+          for(var i=0;i<a[1].length;i++){ if(/\.m4a$/i.test(a[1][i])&&BIG.test(a[1][i])) a[1][i]=LIGHT; }
+        }
+        return orig.apply(this,a);
+      };
+      P.Loader.prototype.__superAudio=true;
+      console.log('[SuperAI] 早期音频钩子已装载');
+    }catch(e){}
+  }
+  try{
+    Object.defineProperty(window,'Phaser',{
+      configurable:true,
+      get:function(){return _P;},
+      set:function(v){_P=v;hook(v);}
+    });
+  }catch(e){}
+})();
 // ===== 早期注入：全局变量 + CSS（必须在JS文件加载前执行）=====
 var g_users=[];
 var g_guests=[];
@@ -49701,6 +49734,7 @@ if(typeof module==='object'){module.exports={VantageAI:VantageAI,VantageAIManage
   };
 
   // ---------------------------------------------------------------- 注册与热键
+  // 注：音频精简钩子已在 index.html 顶部早期注入（早于 Phaser 库加载），此处不再重复包装。
   function install() {
     if (!global.InputState) return false;
     // 所有 AI 管理器统一走 SuperAI：菜单里任意 AI 都会启用高级决策

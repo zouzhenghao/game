@@ -705,6 +705,7 @@
   };
 
   // ---------------------------------------------------------------- 注册与热键
+  // 注：音频精简钩子已在 index.html 顶部早期注入（早于 Phaser 库加载），此处不再重复包装。
   function install() {
     if (!global.InputState) return false;
     // 所有 AI 管理器统一走 SuperAI：菜单里任意 AI 都会启用高级决策

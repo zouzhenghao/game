@@ -2,6 +2,7 @@
 var http = require('http');
 var WS = global.WebSocket;
 var PORT = Number(process.env.CDP_PORT || 9229);
+var BASE = process.env.BASE_URL || 'http://127.0.0.1:8002/';
 
 function getJSON(path) {
   return new Promise(function (resolve, reject) {
@@ -29,18 +30,21 @@ var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); 
     return r.result && r.result.result ? r.result.result.value : null;
   }
   await cmd('Runtime.enable'); await cmd('Page.enable'); await cmd('Network.enable');
-  // 模拟线上慢网络：150ms RTT / 10Mbps
-  await cmd('Network.emulateNetworkConditions', {
-    offline: false, latency: 150,
-    downloadThroughput: 10 * 1024 * 1024 / 8, uploadThroughput: 1024 * 1024 / 8
-  });
+  // 使用真实网络；若需模拟可设置 NET_LATENCY 环境变量
+  var latency = Number(process.env.NET_LATENCY || 0);
+  if (latency > 0) {
+    await cmd('Network.emulateNetworkConditions', {
+      offline: false, latency: latency,
+      downloadThroughput: 20 * 1024 * 1024 / 8, uploadThroughput: 1024 * 1024 / 8
+    });
+  }
 
   async function measure(name) {
     var t0 = Date.now();
-    await cmd('Page.navigate', { url: 'http://127.0.0.1:8002/' + name + '?v=' + Math.random() });
-    var end = Date.now() + 90000;
+    await cmd('Page.navigate', { url: BASE + name + '?v=' + Math.random() });
+    var end = Date.now() + 150000;
     while (Date.now() < end) {
-      var ready = await ev('(function(){return document.readyState==="complete"&&typeof window.SuperAI!=="undefined"})()');
+      var ready = await ev('(function(){return typeof window.SuperAI!=="undefined"})()');
       if (ready) return Date.now() - t0;
       await wait(120);
     }

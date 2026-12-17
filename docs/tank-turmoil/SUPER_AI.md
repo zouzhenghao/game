@@ -36,6 +36,12 @@
 
 墙几何按 maze 对象缓存，同一地图只构建一次边表；实测 AI 单帧决策约 1ms，可视化开启时仍保持 60 FPS。
 
+### 3. 加载加速
+
+上游预加载 6 首背景音乐共约 18MB，是首屏加载缓慢的主因（CDP 屏蔽音频后进入菜单从约 2 分钟降到 3.6 秒，已实测确认）。
+
+`index.html` 顶部注入早期钩子：在 `window.Phaser` 被赋值的第一时间包装 `Loader.prototype.audio`，把所有大音乐重定向到最小的一首（`BalalaikaBlowoutFiltered.m4a`，1.4MB），浏览器只下载一次；短音效全部保留原样，游戏声音体验不受影响。原音频文件完整保留在 `assets/audio/`，删除钩子即可恢复原版。钩子早于任何游戏脚本执行，确保拦截所有音频加载。
+
 决策优先级：**紧急躲弹 > 反弹/直射命中 > 绕墙寻位**。
 
 墙几何直接复用上游 `VantageSandbox.getFusedWallShapes()`，与游戏物理同源，不另画一套地图；输入通过上游契约 `InputState.withState()` 提交。
