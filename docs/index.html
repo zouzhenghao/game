@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#05090d" />
-    <meta name="description" content="NEXUS STRIKE 零界突击 2.1.0 正式版——浏览器里的赛博科技风 3D 第一人称射击游戏。18 把武器、9 类敌人、4 种模式、战后补给站与肉鸽强化、15 种战术技能卡、自定义灵敏度与辅助瞄准、按住开火滑视角、电脑/手机/希沃白板三端适配。" />
-    <title>NEXUS STRIKE // 零界突击 2.1.0 正式版</title>
+    <meta name="description" content="NEXUS STRIKE 零界突击 2.3.0 正式版——浏览器里的赛博科技风 3D 第一人称射击游戏。18 把武器、9 类敌人、4 种模式、战后补给站与肉鸽强化、15 种战术技能卡、自定义灵敏度与辅助瞄准、按住开火滑视角、电脑/手机/希沃白板三端适配。" />
+    <title>NEXUS STRIKE // 零界突击 2.3.0 正式版</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2305090d'/%3E%3Cpath d='M14 46V18h8l12 17V18h8v28h-8L22 29v17z' fill='%2354f7d2'/%3E%3Cpath d='M46 18h5v28h-5z' fill='%2354f7d2'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-eP92RBeT.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DdbKH7Uc.css">
+    <script type="module" crossorigin src="./assets/index-Bv4e8-WQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CTOfH5Bm.css">
   </head>
   <body>
     <div id="app">
@@ -44,7 +44,7 @@
 
         <main class="hero">
           <div class="hero-copy">
-            <div class="eyebrow"><span data-i18n="hero.eyebrow.prefix">NX-07</span> <span data-i18n="hero.eyebrow.mid">神经链接已建立</span> <em class="ver-tag" data-i18n="hero.version">V2.1.0 正式版</em></div>
+            <div class="eyebrow"><span data-i18n="hero.eyebrow.prefix">NX-07</span> <span data-i18n="hero.eyebrow.mid">神经链接已建立</span> <em class="ver-tag" data-i18n="hero.version">V2.3.0 正式版</em></div>
             <h1><span class="title-outline" data-i18n="hero.title.line1">零界</span><br /><span data-i18n="hero.title.line2">突击</span><span class="title-dot" data-i18n="hero.title.dot">.</span></h1>
             <div class="english-title">NEXUS STRIKE</div>
             <p class="hero-desc" data-i18n-html="hero.desc">城市防线已经失守。接入战术外骨骼，深入数据废墟，<br class="desktop-only" />18 把武器、战后补给站与章节战役，在合围完成前撕开最后一道缺口。</p>
@@ -77,7 +77,10 @@
               <button class="difficulty-chip selected" data-difficulty="standard"><span data-i18n="difficulty.standard">标准</span><small data-i18n="difficulty.standard.desc">15 波 · 推荐体验</small></button>
               <button class="difficulty-chip" data-difficulty="nightmare"><span data-i18n="difficulty.nightmare">噩梦</span><small data-i18n="difficulty.nightmare.desc">20 波 · 高压挑战</small></button>
               <button class="difficulty-chip locked-chip" data-difficulty="apex"><span data-i18n="difficulty.apex">极限</span><small data-i18n="difficulty.apex.desc">25 波 · 通关解锁</small></button>
+              <button class="difficulty-chip ai-only-chip" data-difficulty="singularity"><span data-i18n="difficulty.singularity">奇点</span><small data-i18n="difficulty.singularity.desc">30 波 · 只有 AI 能过</small></button>
+              <button class="difficulty-chip ai-limit-chip" data-difficulty="limit"><span data-i18n="difficulty.limit">极限推演</span><small data-i18n="difficulty.limit.desc">12 波 · 零补给 / 唯一突破口</small></button>
             </div>
+            <div id="ai-only-banner" class="ai-only-banner"><span id="ai-only-banner-text" data-i18n="ai.only.banner">人类不可达难度 · 零反应弹幕与极限压强；AI 将在不可达瞬间自动慢放并解析解法</span><button id="ai-pilot-toggle" class="ai-pilot-toggle active" data-i18n="ai.pilot.on">AI 驾驶员：接管中</button></div>
             <div class="device-selector" role="group" aria-label="设备适配">
               <span class="device-label" data-i18n="device.label">设备适配</span>
               <button class="device-chip" data-device="auto"><span data-i18n="device.auto">自动</span><small data-i18n="device.auto.desc">智能识别</small></button>
@@ -88,6 +91,7 @@
             <div class="hero-actions">
               <button id="start-button" class="primary-button"><span data-i18n="action.start">开始行动</span><b>ENTER</b><i>↗</i></button>
               <button id="training-button" class="secondary-button"><span class="play-icon">▷</span> <span data-i18n="action.training">模拟训练</span></button>
+              <button id="custom-mode-button" class="secondary-button custom-mode-button"><span class="play-icon">⚙</span> <span data-i18n="custom.button">自定义模式</span></button>
             </div>
             <div id="unlock-banner" class="unlock-banner"></div>
             <div class="quick-controls"><span><kbd>WASD</kbd> <span data-i18n="quick.move">移动</span></span><span><kbd>鼠标</kbd> <span data-i18n="quick.aim">瞄准</span></span><span><kbd>左键</kbd> <span data-i18n="quick.fire">射击</span></span><span><kbd>F</kbd> <span data-i18n="quick.overdrive">核心超载</span></span></div>
@@ -111,7 +115,7 @@
         <footer class="menu-footer">
           <div class="record"><small data-i18n="footer.record">个人最佳纪录</small><strong id="best-score">000,000</strong><span data-i18n="footer.pts">积分</span></div>
           <div class="footer-line"></div>
-          <div class="system-info"><span data-i18n="footer.build">BUILD 2.1.0</span><span data-i18n="footer.webgl">WEBGL // 在线</span><span id="best-wave" data-i18n="footer.bestWave">最高波次 00</span><span id="device-badge">DEVICE / AUTO</span></div>
+          <div class="system-info"><span data-i18n="footer.build">BUILD 2.3.0</span><span data-i18n="footer.webgl">WEBGL // 在线</span><span id="best-wave" data-i18n="footer.bestWave">最高波次 00</span><span id="device-badge">DEVICE / AUTO</span></div>
           <div class="scroll-cue"><span data-i18n="footer.standby">系统待命</span> <i></i></div>
         </footer>
       </section>
@@ -142,6 +146,8 @@
         <div id="interact-toast" class="interact-toast"></div>
         <div id="board-badge" class="board-badge"><span data-i18n="hud.boardBadge">SEEWO 白板 // 课堂模式</span><b id="board-demo-state" data-i18n="hud.boardDemoManual">手动操作</b></div>
         <div id="cheat-badge" class="cheat-badge"></div>
+        <div id="ai-pilot-badge" class="ai-pilot-badge"></div>
+        <button id="trajectory-toggle" class="trajectory-toggle" data-i18n="hud.trajectory.off">轨迹：隐藏</button>
         <div id="cheat-toast" class="cheat-toast"></div>
         <div id="lock-reticle" class="lock-reticle"><i></i><i></i><i></i><i></i><b></b></div>
         <div id="fps-counter" class="fps-counter" data-i18n="hud.fps">-- FPS</div>
@@ -250,10 +256,38 @@
         <div class="overlay-card end-card"><div id="end-eyebrow" class="eyebrow" data-i18n="end.eyebrow">信号中断 // 行动失败</div><h2 id="end-title" data-i18n="end.title">连接中断<span>.</span></h2><p id="end-desc" data-i18n="end.desc">你的作战信号已消失，但裂隙仍在扩张。</p><div class="end-stats"><div><small data-i18n="end.score">最终积分</small><strong id="end-score">0</strong></div><div><small data-i18n="end.wave">抵达波次</small><strong id="end-wave">01</strong></div><div><small data-i18n="end.kills">消灭单位</small><strong id="end-kills">0</strong></div><div><small data-i18n="end.accuracy">命中率</small><strong id="end-accuracy">0%</strong></div></div><div id="new-record" class="new-record" data-i18n="end.newRecord">新纪录 // NEW RECORD</div><div id="end-career" class="end-career"></div><button id="retry-button" class="primary-button"><span data-i18n="end.retry">再次出击</span><b>↻</b><i>↗</i></button><button id="end-quit-button" class="text-button" data-i18n="end.quit">返回主菜单</button></div>
       </section>
 
+      <!-- V2.2 奇点协议 · 人类不可达瞬间慢动作回放与 AI 战术解说 -->
+      <div id="impossible-overlay" class="impossible-overlay" aria-live="polite">
+        <div class="impossible-card nx-frame nx-cut">
+          <div id="impossible-eyebrow" class="eyebrow" data-i18n="replay.eyebrow">AI IMPOSSIBLE MOMENT // 人类不可达瞬间</div>
+          <h3 id="impossible-title"></h3>
+          <div id="impossible-phase" class="impossible-phase" data-i18n="replay.live">检测到零反应窗口 · 以 0.34× 慢动作记录 AI 解法</div>
+          <div class="impossible-compare">
+            <div class="human"><small data-i18n="replay.human">人类反应窗口 ≈220ms · 误差容限 0 · 此瞬间不可达</small></div>
+            <div class="ai"><small data-i18n="replay.ai">AI 响应 0ms / 0 帧 · 零作弊 · 与人类共享同一套伤害与血量规则</small></div>
+          </div>
+          <div id="impossible-metrics" class="impossible-metrics"></div>
+          <div id="impossible-extra-metrics" class="impossible-extra-metrics"></div>
+          <div id="impossible-method" class="impossible-method"></div>
+          <ol id="impossible-steps" class="impossible-steps"><li></li><li></li><li></li></ol>
+          <div class="impossible-actions">
+            <span class="impossible-speed-label" data-i18n="replay.speed">慢放倍率</span>
+            <button class="impossible-speed" data-replay-speed="0.03">0.03×</button>
+            <button class="impossible-speed" data-replay-speed="0.05">0.05×</button>
+            <button class="impossible-speed" data-replay-speed="0.08">0.08×</button>
+            <button class="impossible-speed" data-replay-speed="0.15">0.15×</button>
+            <button class="impossible-speed active" data-replay-speed="0.22">0.22×</button>
+            <button id="impossible-trajectory" class="impossible-btn" data-i18n="replay.trajectory.on">显示轨迹</button>
+            <button id="impossible-again" class="impossible-btn" data-i18n="replay.again">重播此瞬间</button>
+            <button id="impossible-resume" class="impossible-btn primary" data-i18n="replay.resume">返回战斗</button>
+          </div>
+        </div>
+      </div>
+
       <div id="modal-backdrop" class="modal-backdrop">
         <div class="info-modal nx-frame nx-cut" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button id="modal-close" class="modal-close" data-i18n-attr="aria-label:modal.close" aria-label="关闭">×</button><div id="modal-content"></div></div>
       </div>
       <div id="rotate-notice" data-i18n="rotate">旋转设备以获得更佳作战体验</div>
-    </div>
+    </div>
   </body>
 </html>
