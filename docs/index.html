@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#05090d" />
-    <meta name="description" content="NEXUS STRIKE 零界突击 2.5.0 正式版——浏览器里的赛博科技风 3D 第一人称射击游戏。18 把武器、9 类敌人、4 种模式、战后补给站与肉鸽强化、15 种战术技能卡、自定义灵敏度与辅助瞄准、按住开火滑视角、电脑/手机/希沃白板三端适配。" />
-    <title>NEXUS STRIKE // 零界突击 2.5.0 正式版</title>
+    <meta name="description" content="NEXUS STRIKE 零界突击 2.6.0 正式版——浏览器里的赛博科技风 3D 第一人称射击游戏。18 把武器、9 类敌人、4 种模式、战后补给站与肉鸽强化、15 种战术技能卡、自定义灵敏度与辅助瞄准、按住开火滑视角、电脑/手机/希沃白板三端适配。" />
+    <title>NEXUS STRIKE // 零界突击 2.6.0 正式版</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2305090d'/%3E%3Cpath d='M14 46V18h8l12 17V18h8v28h-8L22 29v17z' fill='%2354f7d2'/%3E%3Cpath d='M46 18h5v28h-5z' fill='%2354f7d2'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-CF4TNFmw.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BGIQwSq6.css">
+    <script type="module" crossorigin src="./assets/index-D_-yXWeC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-MbRAbBA5.css">
   </head>
   <body>
     <div id="app">
@@ -44,7 +44,7 @@
 
         <main class="hero">
           <div class="hero-copy">
-            <div class="eyebrow"><span data-i18n="hero.eyebrow.prefix">NX-07</span> <span data-i18n="hero.eyebrow.mid">神经链接已建立</span> <em class="ver-tag" data-i18n="hero.version">V2.5.0 正式版</em></div>
+            <div class="eyebrow"><span data-i18n="hero.eyebrow.prefix">NX-07</span> <span data-i18n="hero.eyebrow.mid">神经链接已建立</span> <em class="ver-tag" data-i18n="hero.version">V2.6.0 正式版</em></div>
             <h1><span class="title-outline" data-i18n="hero.title.line1">零界</span><br /><span data-i18n="hero.title.line2">突击</span><span class="title-dot" data-i18n="hero.title.dot">.</span></h1>
             <div class="english-title">NEXUS STRIKE</div>
             <p class="hero-desc" data-i18n-html="hero.desc">城市防线已经失守。接入战术外骨骼，深入数据废墟，<br class="desktop-only" />18 把武器、战后补给站与章节战役，在合围完成前撕开最后一道缺口。</p>
@@ -116,7 +116,7 @@
         <footer class="menu-footer">
           <div class="record"><small data-i18n="footer.record">个人最佳纪录</small><strong id="best-score">000,000</strong><span data-i18n="footer.pts">积分</span></div>
           <div class="footer-line"></div>
-          <div class="system-info"><span data-i18n="footer.build">BUILD 2.5.0</span><span data-i18n="footer.webgl">WEBGL // 在线</span><span id="best-wave" data-i18n="footer.bestWave">最高波次 00</span><span id="device-badge">DEVICE / AUTO</span></div>
+          <div class="system-info"><span data-i18n="footer.build">BUILD 2.6.0</span><span data-i18n="footer.webgl">WEBGL // 在线</span><span id="best-wave" data-i18n="footer.bestWave">最高波次 00</span><span id="device-badge">DEVICE / AUTO</span></div>
           <div class="scroll-cue"><span data-i18n="footer.standby">系统待命</span> <i></i></div>
         </footer>
       </section>
@@ -130,6 +130,8 @@
           <div class="vital-row shield"><span data-i18n="hud.shield">护盾</span><div class="vital-bar"><i id="shield-fill"></i></div><b id="shield-value" class="nx-num">50</b></div>
         </div>
         <div class="wave-info"><small><span id="mode-label">核心行动</span><em id="difficulty-label">标准</em></small><div><span data-i18n="hud.wave">波次</span> <strong id="wave-value" class="nx-num">01</strong><span id="wave-total">/ 10</span></div><b id="gauntlet-timer" class="gauntlet-timer"></b><p><i></i><span id="enemy-count">0 个敌对信号</span><i></i></p></div>
+        <div id="sector-badge" class="sector-badge"><span id="sector-name">中央遏制区</span><em id="alert-level">青蓝巡防</em><b id="relay-count">4 终端就绪</b></div>
+        <div id="relay-buff" class="relay-buff"></div>
         <div class="hud-top-right"><div class="score-box"><small data-i18n="hud.scoreLabel">作战积分</small><strong id="score-value" class="nx-num">000000</strong><span id="combo-value">× 1.0</span><em id="credits-value">0 信用</em></div><canvas id="radar" width="150" height="150" aria-label="战术雷达"></canvas></div>
         <div id="boss-hud" class="boss-hud"><div><span data-i18n="hud.bossName">守望者 // 首领</span><b data-i18n="hud.bossTag">首领单位</b></div><div class="boss-bar"><i id="boss-fill"></i></div></div>
         <div id="objective" class="objective"><small id="objective-label" data-i18n="hud.objectiveLabel">当前目标</small><strong id="objective-title" data-i18n="hud.objectiveTitle">清除区域内敌人</strong><span id="objective-sub" data-i18n="hud.objectiveSub">保持移动，注意侧翼</span></div>
@@ -145,6 +147,7 @@
         <div id="skill-bar" class="skill-bar"></div>
         <button id="pause-button" class="hud-pause" data-i18n-attr="aria-label:action.pause" aria-label="暂停游戏">Ⅱ</button>
         <div id="interact-toast" class="interact-toast"></div>
+        <div id="relay-hint" class="interact-toast relay-hint"></div>
         <div id="board-badge" class="board-badge"><span data-i18n="hud.boardBadge">SEEWO 白板 // 课堂模式</span><b id="board-demo-state" data-i18n="hud.boardDemoManual">手动操作</b></div>
         <div id="cheat-badge" class="cheat-badge"></div>
         <div id="ai-pilot-badge" class="ai-pilot-badge"></div>
@@ -158,6 +161,7 @@
             <button class="spectator-view" data-camera-view="threat" data-i18n="view.threat">弹幕特写</button>
           </div>
           <label class="spectator-speed"><span data-i18n="spectator.speed">倍速</span><input id="ai-speed-range" type="range" min="0" max="100" step="1" value="100" /><b id="ai-speed-value">1.00×</b></label>
+          <div id="view-hint-live" class="view-hint"></div>
         </div>
         <div id="cheat-toast" class="cheat-toast"></div>
         <div id="lock-reticle" class="lock-reticle"><i></i><i></i><i></i><i></i><b></b></div>
@@ -269,6 +273,7 @@
 
       <!-- V2.2 奇点协议 · 人类不可达瞬间慢动作回放与 AI 战术解说 -->
       <div id="impossible-overlay" class="impossible-overlay" aria-live="polite">
+        <button id="impossible-show" class="impossible-show" data-i18n="replay.show">显示 AI 介绍</button>
         <div class="impossible-card nx-frame nx-cut">
           <div id="impossible-eyebrow" class="eyebrow" data-i18n="replay.eyebrow">AI IMPOSSIBLE MOMENT // 人类不可达瞬间</div>
           <h3 id="impossible-title"></h3>
@@ -288,6 +293,7 @@
             <button class="impossible-view" data-camera-view="top" data-i18n="view.top">战术俯视</button>
             <button class="impossible-view" data-camera-view="threat" data-i18n="view.threat">弹幕特写</button>
           </div>
+          <div id="view-hint-replay" class="view-hint"></div>
           <div class="impossible-actions">
             <span class="impossible-speed-label" data-i18n="replay.speed">慢放倍率</span>
             <button class="impossible-speed" data-replay-speed="0.15">0.15×</button>
@@ -300,6 +306,7 @@
             <label class="impossible-speed-slider"><input id="replay-speed-range" type="range" min="0" max="100" step="1" value="30" /><b id="replay-speed-value">0.28×</b></label>
             <button id="impossible-trajectory" class="impossible-btn" data-i18n="replay.trajectory.on">显示轨迹</button>
             <button id="impossible-again" class="impossible-btn" data-i18n="replay.again">重播此瞬间</button>
+            <button id="impossible-hide" class="impossible-btn" data-i18n="replay.hide">隐藏介绍</button>
             <button id="impossible-resume" class="impossible-btn primary" data-i18n="replay.resume">返回战斗</button>
           </div>
         </div>
