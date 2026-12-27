@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-CK7is1ow.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-MbRAbBA5.css">
+    <script type="module" crossorigin src="./assets/index-DE9MVqaC.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-reY1YuKo.css">
   </head>
   <body>
     <div id="app">
@@ -153,7 +153,10 @@
         <div id="ai-pilot-badge" class="ai-pilot-badge"></div>
         <button id="trajectory-toggle" class="trajectory-toggle" data-i18n="hud.trajectory.off">轨迹：隐藏</button>
         <div id="ai-spectator-bar" class="ai-spectator-bar">
-          <span class="spectator-label" data-i18n="spectator.label">AI 观战</span>
+          <div class="spectator-head">
+            <span class="spectator-label" data-i18n="spectator.label">AI 观战</span>
+            <button id="spectator-hide-toggle" class="spectator-ui-toggle" data-i18n="spectator.ui.hide">隐藏观战栏 [H]</button>
+          </div>
           <div class="spectator-views">
             <button class="spectator-view active" data-camera-view="fpv" data-i18n="view.fpv">AI 视角</button>
             <button class="spectator-view" data-camera-view="chase" data-i18n="view.chase">追尾</button>
@@ -164,6 +167,7 @@
           <button id="aim-smooth-toggle" class="spectator-view" data-i18n="spectator.smooth.1">平滑：顺滑</button>
           <div id="view-hint-live" class="view-hint"></div>
         </div>
+        <button id="spectator-show-toggle" class="spectator-ui-toggle spectator-show" data-i18n="spectator.ui.show">显示观战栏 [H]</button>
         <div id="cheat-toast" class="cheat-toast"></div>
         <div id="lock-reticle" class="lock-reticle"><i></i><i></i><i></i><i></i><b></b></div>
         <div id="fps-counter" class="fps-counter" data-i18n="hud.fps">-- FPS</div>
@@ -189,6 +193,9 @@
           <div id="mobile-skills" class="mobile-skills"></div>
         </div>
         </div>
+        <button id="player-view-toggle" class="hud-ui-toggle player-view-toggle" data-i18n="hud.view.firstPerson">第一人称 [V]</button>
+        <button id="fullscreen-toggle" class="hud-ui-toggle fullscreen-toggle" data-i18n="hud.fullscreen.enter">全屏</button>
+        <button id="hud-ui-toggle" class="hud-ui-toggle" data-i18n="hud.ui.hide">隐藏 UI</button>
         <!-- B3-5：L3 瞬时反馈层（命中飘字/击杀流/公告/顿帧闪/战斗横幅；state!=='playing' 时整体隐藏，避免遮挡暂停/整备卡片与 #pause-reason） -->
         <div id="hud-feedback" class="hud-layer hud-feedback">
         <div id="kill-feed" class="kill-feed"></div>
