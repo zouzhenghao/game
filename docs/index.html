@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-DE9MVqaC.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-reY1YuKo.css">
+    <script type="module" crossorigin src="./assets/index-KE1_DMsq.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BjRksndh.css">
   </head>
   <body>
     <div id="app">
@@ -303,19 +303,24 @@
           </div>
           <div id="view-hint-replay" class="view-hint"></div>
           <div class="impossible-actions">
+            <button id="impossible-resume" class="impossible-btn primary" data-i18n="replay.resume">返回战斗</button>
+            <button id="impossible-hide" class="impossible-btn" data-i18n="replay.hide">隐藏介绍 [I]</button>
+            <button id="impossible-mode" class="impossible-btn" data-i18n="replay.mode.full">展开详情</button>
+            <button id="impossible-trajectory" class="impossible-btn" data-i18n="replay.trajectory.on">显示轨迹</button>
+            <button id="impossible-again" class="impossible-btn" data-i18n="replay.again">重播此瞬间</button>
             <span class="impossible-speed-label" data-i18n="replay.speed">慢放倍率</span>
+            <button class="impossible-speed" data-replay-speed="0.12">0.12×</button>
             <button class="impossible-speed" data-replay-speed="0.15">0.15×</button>
+            <button class="impossible-speed" data-replay-speed="0.18">0.18×</button>
             <button class="impossible-speed" data-replay-speed="0.22">0.22×</button>
             <button class="impossible-speed active" data-replay-speed="0.28">0.28×</button>
             <button class="impossible-speed" data-replay-speed="0.35">0.35×</button>
+            <button class="impossible-speed" data-replay-speed="0.4">0.4×</button>
             <button class="impossible-speed" data-replay-speed="0.5">0.5×</button>
+            <button class="impossible-speed" data-replay-speed="0.75">0.75×</button>
             <button class="impossible-speed" data-replay-speed="1">1×</button>
             <button class="impossible-speed" data-replay-speed="2">2×</button>
             <label class="impossible-speed-slider"><input id="replay-speed-range" type="range" min="0" max="100" step="1" value="30" /><b id="replay-speed-value">0.28×</b></label>
-            <button id="impossible-trajectory" class="impossible-btn" data-i18n="replay.trajectory.on">显示轨迹</button>
-            <button id="impossible-again" class="impossible-btn" data-i18n="replay.again">重播此瞬间</button>
-            <button id="impossible-hide" class="impossible-btn" data-i18n="replay.hide">隐藏介绍</button>
-            <button id="impossible-resume" class="impossible-btn primary" data-i18n="replay.resume">返回战斗</button>
           </div>
         </div>
       </div>
